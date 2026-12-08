@@ -147,7 +147,7 @@ button{font:inherit;color:inherit}
 .modal[hidden]{display:none}
 .modal{background:transparent;pointer-events:none}.card{pointer-events:auto}
 body.sheet .top{display:none}body.sheet .baby{top:30%!important;left:50%!important;height:min(54%,calc(52vw * 1.2))}body.sheet .sun{top:32%;width:min(56%,36vh)}body.sheet .hint{opacity:0}
-.card{position:relative;background:var(--paper);padding:12px 16px 12px;max-height:56vh;max-height:56dvh;overflow-y:auto;width:min(100%,420px);text-align:center;animation:up .4s cubic-bezier(.3,1.5,.5,1)}
+.card{position:relative;background:var(--paper);padding:12px 16px 12px;display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);width:min(100%,420px);text-align:center;animation:up .4s cubic-bezier(.3,1.5,.5,1)}
 .card::before{border-radius:30px 24px 34px 26px/26px 32px 24px 30px;border-width:3px}
 @keyframes up{from{transform:translateY(60%);opacity:0}}
 .card h2{font-size:clamp(28px,8vw,34px);line-height:1.1;margin:0;font-weight:400}
@@ -161,7 +161,14 @@ body.sheet .top{display:none}body.sheet .baby{top:30%!important;left:50%!importa
 .save .btn{min-height:50px;font-size:20px;padding:4px 14px}
 .save .btn:disabled{opacity:.5}
 .msg{min-height:1.3em;color:var(--kiss)!important}
-.rank{list-style:none;margin:0;padding:0;max-height:20vh;overflow-y:auto;text-align:left}
+.rank{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left}
+#rankView{display:flex;flex-direction:column;flex:1;min-height:0}
+#rankView[hidden],#result[hidden]{display:none}
+.modal.rankmode{align-items:center;background:#fffdf6e0;pointer-events:auto}
+.modal.rankmode .card{height:min(80vh,640px);height:min(80dvh,640px)}
+.rank li{font-size:20px;padding:8px 10px}
+.link{border:0;background:none;font:inherit;font-size:19px;color:var(--ink);text-decoration:underline wavy #ff5c8688;text-underline-offset:5px;min-height:40px;cursor:pointer;margin:0 auto}
+.link:focus-visible{outline:3px dashed var(--kiss);outline-offset:2px}
 .rank li{display:flex;align-items:baseline;gap:8px;padding:5px 10px;border-bottom:1.5px dashed #d8d0bf}
 .rank .n{width:2.2em;flex:none;text-align:center}
 .rank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -181,10 +188,13 @@ body.sheet .top{display:none}body.sheet .baby{top:30%!important;left:50%!importa
       <button class="btn box" id="saveBtn" type="submit">기록 남기기</button>
     </form>
     <p class="msg" id="saveMsg"></p>
+    <button type="button" class="link wob" id="seeRank">순위표 보기 →</button>
   </div>
-  <h3 class="wob">뽀뽀 순위표</h3>
-  <ol class="rank" id="rank"></ol>
-  <p class="note" id="rankNote">이 기기에서 남긴 기록이에요</p>
+  <div id="rankView" hidden>
+    <h3 class="wob">뽀뽀 순위표</h3>
+    <ol class="rank" id="rank"></ol>
+    <p class="note" id="rankNote">이 기기에서 남긴 기록이에요</p>
+  </div>
   <div class="row">
     <button class="btn box wob" id="again">한 번 더!</button>
     <button class="btn box alt wob" id="close">쉬게 해주기</button>
@@ -353,7 +363,7 @@ try{$('nick').value=localStorage.getItem('haru-kiss-nick')||''}catch(e){}
 let renderRank=function(){
   const ol=$('rank');ol.textContent='';
   if(!board.length){const li=document.createElement('li');li.className='empty';li.textContent='아직 기록이 없어요. 첫 기록을 남겨보세요!';ol.appendChild(li);return}
-  board.slice(0,10).forEach((e,i)=>{
+  board.slice(0,20).forEach((e,i)=>{
     const li=document.createElement('li');if(e.id===savedId)li.className='me';
     const n=document.createElement('span');n.className='n';n.textContent=['🥇','🥈','🥉'][i]||(i+1)+'';
     const nm=document.createElement('span');nm.className='nm';nm.textContent=String(e.name);
@@ -362,7 +372,12 @@ let renderRank=function(){
   });
   const me=ol.querySelector('.me');if(me)me.scrollIntoView({block:'nearest'});
 };
-let openModal=function(withResult){document.body.classList.add('sheet');$('result').hidden=!withResult;wob($('close'),withResult?'쉬게 해주기':'닫기');wob($('again'),withResult?'한 번 더!':'20초 도전');renderRank();$('modal').hidden=false};
+let openModal=function(withResult){
+  document.body.classList.add('sheet');
+  const m=$('modal');$('result').hidden=!withResult;$('rankView').hidden=withResult;m.classList.toggle('rankmode',!withResult);
+  wob($('close'),withResult?'쉬게 해주기':'닫기');wob($('again'),withResult?'한 번 더!':'20초 도전');
+  if(!withResult)renderRank();m.hidden=false;
+};
 // ── 모두의 순위표 (Supabase) ── 아래 두 줄에 Supabase 프로젝트 값을 넣으면 켜져요. 비워두면 기기별 순위표.
 const SUPABASE_URL='https://irvicxlyrtlawxstwcgu.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_UiqnvwJojW3BlqPfqy4j9w_Z24fbc37'; // publishable 키 (공개돼도 괜찮아요)
@@ -408,7 +423,7 @@ $('saveForm').addEventListener('submit',async e=>{
       const r=await saveShared(name);savedId=r.id;
       try{localStorage.setItem('haru-kiss-nick',name)}catch(err){}
       $('saveMsg').textContent=r.pos?'모두 중에 '+r.pos+'등이에요!':'기록했어요!';
-      $('nick').disabled=true;$('nick').blur();await loadShared();return;
+      $('nick').disabled=true;$('nick').blur();setTimeout(()=>openModal(false),900);return;
     }catch(err){$('saveMsg').textContent='모두의 순위표에 못 올려서 이 기기에 저장했어요'}
   }
   const entry={id:Date.now().toString(36),name,score:lastGame.score,kisses:lastGame.kisses,at:Date.now()};
@@ -417,8 +432,9 @@ $('saveForm').addEventListener('submit',async e=>{
   try{localStorage.setItem('haru-kiss-board',JSON.stringify(board));localStorage.setItem('haru-kiss-nick',name)}catch(err){}
   const pos=board.findIndex(x=>x.id===entry.id)+1;
   if(!shared||!$('saveMsg').textContent)$('saveMsg').textContent=pos?pos+'등으로 기록했어요!':'기록했어요! (10등 밖)';
-  $('saveBtn').disabled=true;$('nick').disabled=true;$('nick').blur();renderRank();
+  $('saveBtn').disabled=true;$('nick').disabled=true;$('nick').blur();setTimeout(()=>openModal(false),900);
 });
+$('seeRank').onclick=()=>openModal(false);
 $('rankBtn').onclick=()=>{if(mode==='timed')return;openModal(false)};
 $('startTimed').onclick=startTimed;
 $('startFree').onclick=()=>startFree(false);
