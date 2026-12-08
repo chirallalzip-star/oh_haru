@@ -364,10 +364,11 @@ let renderRank=function(){
 };
 let openModal=function(withResult){document.body.classList.add('sheet');$('result').hidden=!withResult;wob($('close'),withResult?'쉬게 해주기':'닫기');wob($('again'),withResult?'한 번 더!':'20초 도전');renderRank();$('modal').hidden=false};
 // ── 모두의 순위표 (Supabase) ── 아래 두 줄에 Supabase 프로젝트 값을 넣으면 켜져요. 비워두면 기기별 순위표.
-const SUPABASE_URL='';      // 예: https://abcdefgh.supabase.co
-const SUPABASE_ANON_KEY=''; // Project Settings → API → anon public 키
+const SUPABASE_URL='https://irvicxlyrtlawxstwcgu.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_UiqnvwJojW3BlqPfqy4j9w_Z24fbc37'; // publishable 키 (공개돼도 괜찮아요)
 const shared=!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
-const H={apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+// 새 publishable 키(sb_publishable_…)와 예전 anon 키(eyJ…) 둘 다 쓸 수 있어요
+const H={apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'};if(SUPABASE_ANON_KEY.startsWith('eyJ'))H.Authorization='Bearer '+SUPABASE_ANON_KEY;
 let sharedBoard=null;
 async function sb(path,opt){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
